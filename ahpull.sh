@@ -32,7 +32,7 @@ write_auctions() {
     echo "$response" |
     jq -r --arg region "$namespace$region" --argjson crid "$connectedRealmId" --arg ahid "$ahid" --argjson t "$write_date" '
         .auctions[]? |
-        [ $region, $crid, $ahid, .id, $t, .item.id, .item.rand, .item.seed, .time_left, .bid, .buyout, .quantity ] |
+        [ $region, $crid, $ahid, .id, $t, .item.id, .item.rand, .item.seed, .time_left, .bid, .buyout, .quantity, .unit_price ] |
         map(. // "" | tostring) | join(";")' > "data/tmp/$file"
     mv "data/tmp/$file" "data/auctions/$file"
     log "OK    $namespace$region realm $connectedRealmId AH $ahid ($(ah_name $ahid)): $count auctions -> data/auctions/$file"
@@ -68,7 +68,10 @@ do
                     fi
                     log "RULESET $namespace$region ruleset $rsid: auction houses $(echo $ahids)"
                     for ahid in $ahids; do
+                        # Forever houses split single-item auctions (bid/buyout) from
+                        # stackable commodities (unit_price) into separate endpoints.
                         write_auctions "$base/$ahid?namespace=$namespace$region" "$rsid" "$ahid"
+                        write_auctions "$base/$ahid/commodities?namespace=$namespace$region" "$rsid" "$ahid"
                     done
                 done
                 continue
